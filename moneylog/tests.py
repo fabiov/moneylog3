@@ -1,5 +1,6 @@
 from decimal import Decimal
 import datetime
+from pathlib import Path
 from django.test import TestCase, RequestFactory
 from django.contrib.auth.models import User
 from django.contrib.admin.sites import AdminSite
@@ -20,6 +21,32 @@ class TransferTestCase(TestCase):
         self.category = Category.objects.create(name='Giroconto', user=self.user, active=True)
         self.site = AdminSite()
         self.admin = MovementAdmin(Movement, self.site)
+
+    def test_service_worker_response_is_javascript_and_not_cacheable(self):
+        response = self.client.get('/sw.js')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'application/javascript')
+        self.assertIn('no-cache', response['Cache-Control'])
+        self.assertIn('no-store', response['Cache-Control'])
+        self.assertIn("const CACHE_NAME = 'moneylog-v2';", response.content.decode())
+
+    def test_service_worker_waits_and_only_removes_moneylog_caches(self):
+        service_worker = (Path(__file__).parent.parent / 'templates' / 'sw.js').read_text()
+
+        self.assertIn("const CACHE_NAME = 'moneylog-v2';", service_worker)
+        self.assertNotIn('skipWaiting()', service_worker)
+        self.assertNotIn('clients.claim()', service_worker)
+        self.assertIn("cache.startsWith('moneylog-') && cache !== CACHE_NAME", service_worker)
+
+    def test_service_worker_registrations_bypass_http_cache(self):
+        project_root = Path(__file__).parent.parent
+        for template in (
+            project_root / 'templates' / 'admin' / 'base_site.html',
+            project_root / 'templates' / 'unfold' / 'layouts' / 'skeleton.html',
+        ):
+            with self.subTest(template=template):
+                self.assertIn("updateViaCache: 'none'", template.read_text())
 
     def test_movement_form_defaults_to_expense_and_applies_sign(self):
         form = MovementForm()

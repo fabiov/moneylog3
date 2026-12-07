@@ -168,6 +168,29 @@ does not import users or settings, and it does not preserve transfer links.
 `make gunicorn` serves `core.wsgi:application` on `0.0.0.0:8000` using `.venv`.
 Run migrations and `collectstatic` as part of deployment.
 
+### PWA updates
+
+For each release, increment the cache name in `templates/sw.js` (for example,
+from `moneylog-v2` to `moneylog-v3`). The service worker removes obsolete caches
+whose names start with `moneylog-`, without touching caches owned by other apps on
+the same origin.
+
+Deploy PWA changes in this order:
+
+1. Publish the new application code to the server.
+2. Apply database migrations if the release requires them.
+3. Collect static files, for example with
+   `.venv/bin/python manage.py collectstatic --noinput` (use the deployment's
+   configured virtual environment).
+4. Restart the Gunicorn service so Django serves the new `/sw.js` and templates.
+
+When the browser checks `/sw.js` and finds a new version, it installs that worker
+but leaves it waiting while pages controlled by the previous worker are open. Those
+pages continue their current session without a forced reload. After they are
+closed, the new worker activates; the updated app is used the next time the PWA is
+opened with a network connection. This is not a push update while the PWA is
+closed, nor a guarantee of a complete offline workflow.
+
 The checked-in settings are for development: `DEBUG` is enabled, all hosts are
 allowed, and the secret key and database connection values are hard-coded.
 Configure production secrets, allowed hosts, HTTPS, and `DEBUG = False` before
