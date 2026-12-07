@@ -1,3 +1,4 @@
+{% load i18n unfold moneylog_filters %}
 {% if active_accounts_balances %}
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
     {% for acc in active_accounts_balances %}
@@ -6,7 +7,7 @@
             <span class="material-symbols-outlined">account_balance_wallet</span>
             <h3 class="text-xs font-semibold uppercase tracking-wider">{{ acc.name }}</h3>
         </div>
-        <div class="text-3xl font-bold text-gray-900 dark:text-white">€{{ acc.balance|floatformat:2 }}</div>
+        <div class="text-3xl font-bold text-gray-900 dark:text-white">€{{ acc.balance|itatformat:2 }}</div>
     </div>
     {% endfor %}
 </div>
