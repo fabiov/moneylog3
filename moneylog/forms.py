@@ -8,7 +8,7 @@ from unfold.widgets import (
     UnfoldAdminSelectWidget,
     UnfoldAdminTextInputWidget,
 )
-from .models import Account
+from .models import Account, Movement
 
 
 class GroupedModelChoiceIterator(forms.models.ModelChoiceIterator):
@@ -29,6 +29,34 @@ class GroupedModelChoiceIterator(forms.models.ModelChoiceIterator):
 
 class GroupedModelChoiceField(forms.ModelChoiceField):
     iterator = GroupedModelChoiceIterator
+
+
+class MovementForm(forms.ModelForm):
+    movement_type = forms.ChoiceField(
+        choices=(('income', 'Entrata +'), ('expense', 'Uscita −')),
+        initial='expense',
+        label='Tipo movimento',
+        widget=forms.RadioSelect(attrs={'class': 'movement-type-selector'}),
+    )
+
+    class Meta:
+        model = Movement
+        fields = ('amount', 'description', 'date', 'account', 'category')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not self.is_bound and self.instance.pk:
+            self.initial['amount'] = abs(self.instance.amount)
+            self.initial['movement_type'] = 'income' if self.instance.amount > 0 else 'expense'
+
+    def clean(self):
+        cleaned_data = super().clean()
+        amount = cleaned_data.get('amount')
+        movement_type = cleaned_data.get('movement_type')
+        if amount is not None and movement_type:
+            amount = abs(amount)
+            cleaned_data['amount'] = amount if movement_type == 'income' else -amount
+        return cleaned_data
 
 
 class TransferForm(BaseDialogForm):

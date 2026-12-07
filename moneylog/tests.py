@@ -4,9 +4,10 @@ from django.test import TestCase, RequestFactory
 from django.contrib.auth.models import User
 from django.contrib.admin.sites import AdminSite
 from django.contrib.messages.storage.fallback import FallbackStorage
+from django.forms import RadioSelect
 from django.utils import timezone
 from .models import Account, Category, Movement
-from .forms import TransferForm
+from .forms import MovementForm, TransferForm
 from .admin import MovementAdmin
 
 
@@ -19,6 +20,60 @@ class TransferTestCase(TestCase):
         self.category = Category.objects.create(name='Giroconto', user=self.user, active=True)
         self.site = AdminSite()
         self.admin = MovementAdmin(Movement, self.site)
+
+    def test_movement_form_defaults_to_expense_and_applies_sign(self):
+        form = MovementForm()
+        self.assertEqual(form.fields['movement_type'].initial, 'expense')
+        self.assertEqual(
+            list(form.fields['movement_type'].choices),
+            [('income', 'Entrata +'), ('expense', 'Uscita −')],
+        )
+
+        form = MovementForm(data={
+            'amount': '125.00',
+            'movement_type': 'expense',
+            'description': 'Spesa',
+            'date': '2026-08-25',
+            'account': self.account_from.pk,
+            'category': self.category.pk,
+        })
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data['amount'], Decimal('-125.00'))
+
+        form = MovementForm(data={
+            'amount': '-75.00',
+            'movement_type': 'income',
+            'description': 'Entrata',
+            'date': '2026-08-25',
+            'account': self.account_from.pk,
+            'category': self.category.pk,
+        })
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data['amount'], Decimal('75.00'))
+
+    def test_movement_form_shows_existing_type_and_absolute_amount(self):
+        movement = Movement.objects.create(
+            account=self.account_from,
+            amount=Decimal('75.00'),
+            date=datetime.date(2026, 8, 25),
+            description='Entrata',
+        )
+        form = MovementForm(instance=movement)
+
+        self.assertEqual(form['movement_type'].value(), 'income')
+        self.assertEqual(form['amount'].value(), Decimal('75.00'))
+
+    def test_admin_movement_form_includes_type_radio(self):
+        request = self.factory.get('/')
+        request.user = self.user
+        form_class = self.admin.get_form(request)
+
+        self.assertIn('movement_type', form_class.base_fields)
+        self.assertIsInstance(form_class.base_fields['movement_type'].widget, RadioSelect)
+        self.assertEqual(
+            form_class.base_fields['movement_type'].widget.attrs['class'],
+            'movement-type-selector',
+        )
 
     def test_transfer_form_validation(self):
         req = self.factory.get('/')

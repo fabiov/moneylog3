@@ -13,7 +13,7 @@ from django.urls import reverse
 from unfold.admin import ModelAdmin
 from unfold.contrib.filters.admin import RangeDateFilter, RangeNumericFilter, RelatedDropdownFilter
 from unfold.decorators import action
-from .forms import TransferForm, GroupedModelChoiceField
+from .forms import TransferForm, GroupedModelChoiceField, MovementForm
 
 class UserRelatedDropdownFilter(RelatedDropdownFilter):
     def field_choices(self, field, request, model_admin):
@@ -70,6 +70,7 @@ class CategoryAdmin(ModelAdmin):
 
 @admin.register(Movement)
 class MovementAdmin(ModelAdmin):
+    form = MovementForm
     list_display = ('date', 'description', 'amount_display', 'account', 'category')
     list_display_links = ('date', 'description', 'amount_display')
     actions_list = ["make_transfer"]
@@ -154,7 +155,7 @@ class MovementAdmin(ModelAdmin):
     )
     list_filter_submit = True
     list_before_template = "admin/moneylog/movement/accounts_cards.html"
-    fields = ('amount', 'description', 'date', 'account', 'category')
+    fields = ('movement_type', 'amount', 'description', 'date', 'account', 'category')
 
     def get_queryset(self, request):
         qs = super().get_queryset(request)

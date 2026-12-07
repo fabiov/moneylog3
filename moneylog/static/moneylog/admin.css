@@ -1,0 +1,49 @@
+.movement-type-selector {
+    display: inline-flex;
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-base-300);
+    border-radius: 0.5rem;
+    background: var(--color-base-100);
+}
+
+.movement-type-selector > div {
+    position: relative;
+}
+
+.movement-type-selector > div + div {
+    border-left: 1px solid var(--color-base-300);
+}
+
+.movement-type-selector label {
+    display: block;
+    padding: 0.625rem 1rem;
+    color: var(--color-font-default-light);
+    cursor: pointer;
+    font-weight: 500;
+}
+
+.movement-type-selector input[type="radio"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+}
+
+.movement-type-selector label:has(input[value="income"]:checked) {
+    background: var(--color-green-100);
+    color: var(--color-green-800);
+}
+
+.movement-type-selector label:has(input[value="expense"]:checked) {
+    background: var(--color-red-100);
+    color: var(--color-red-800);
+}
+
+.movement-type-selector label:has(input:focus-visible) {
+    outline: 2px solid var(--color-primary-600);
+    outline-offset: -2px;
+}
